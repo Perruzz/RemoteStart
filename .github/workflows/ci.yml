@@ -1,0 +1,96 @@
+name: CI - Hygiene & Validation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  repo-hygiene-and-docs:
+    name: Repository Hygiene, Secrets & Docs Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check forbidden secret files are not tracked
+        run: |
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)(secrets\.h|local\.properties|\.env(\..+)?|.*\.jks|.*\.keystore|.*\.p12|.*\.pem|.*\.key|google-services\.json|sim-credentials\..*|imei\..*|vin\..*)$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "ERROR: Forbidden sensitive files are tracked in git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "OK: No forbidden secret files tracked."
+
+      - name: Scan source templates and code for accidental credential literals
+        run: |
+          # Controlla eventuali chiavi PEM reali o token noti nei file non-doc / non-example
+          FILES=$(git ls-files | grep -vE '(\.example$|^docs/|^README\.md$|^CHANGELOG\.md$|\.md$|\.github/)' || true)
+          if [ -n "$FILES" ]; then
+            HITS=$(echo "$FILES" | xargs grep -En '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})' || true)
+            if [ -n "$HITS" ]; then
+              echo "ERROR: Potential credential literal detected:"
+              echo "$HITS"
+              exit 1
+            fi
+          fi
+          echo "OK: No accidental credential literals found."
+
+      - name: Verify required M1 documentation and schematics exist
+        run: |
+          REQUIRED_FILES=(
+            "README.md"
+            "CHANGELOG.md"
+            "LICENSE"
+            ".gitignore"
+            "firmware/include/secrets.h.example"
+            "android-app/local.properties.example"
+            "docs/01-architecture.md"
+            "docs/02-bom.md"
+            "docs/03-wiring-and-pinout.md"
+            "docs/04-safety-and-legal.md"
+            "docs/05-bench-test-plan.md"
+            "hardware/schematics/system-wiring.md"
+            "hardware/schematics/pinout-matrix.csv"
+            "hardware/starline/flexible-logic-spec.md"
+          )
+          for f in "${REQUIRED_FILES[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "ERROR: Missing required file: $f"
+              exit 1
+            fi
+          done
+          echo "OK: All required M1 files are present."
+
+      - name: Validate pinout-matrix.csv schema
+        run: |
+          python3 - <<'EOF'
+          import csv
+          expected = ["ESP32_GPIO", "Signal_Name", "Direction", "Voltage_Domain", "Isolation", "Destination", "Notes"]
+          with open("hardware/schematics/pinout-matrix.csv", newline="", encoding="utf-8") as fh:
+              reader = csv.reader(fh)
+              header = next(reader)
+              assert header == expected, f"Unexpected header: {header}"
+              rows = list(reader)
+              assert len(rows) >= 10, f"Expected >= 10 pin rows, got {len(rows)}"
+              for i, r in enumerate(rows, start=2):
+                  assert len(r) == len(expected), f"Row {i} has {len(r)} columns instead of {len(expected)}"
+          print(f"OK: pinout-matrix.csv valid ({len(rows)} signals).")
+          EOF
+
+  # ---------------------------------------------------------------------------
+  # Milestone 2 (v0.2.0): abilitare job PlatformIO build per firmware ESP32
+  # ---------------------------------------------------------------------------
+  # firmware-build:
+  #   runs-on: ubuntu-latest
+  #   ...
+
+  # ---------------------------------------------------------------------------
+  # Milestone 3 (v0.3.0): abilitare job Gradle build per app Android Kotlin
+  # ---------------------------------------------------------------------------
+  # android-build:
+  #   runs-on: ubuntu-latest
+  #   ...

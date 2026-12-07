@@ -1,0 +1,14 @@
+# ==============================================================================
+# RemoteStart - Android local.properties Template
+# ==============================================================================
+# Copia questo file in: android-app/local.properties
+# NON committare mai android-app/local.properties su Git!
+
+## Percorso Android SDK locale (macOS tipico)
+sdk.dir=/Users/YOUR_USERNAME/Library/Android/sdk
+
+## Firma Release locale (opzionale - per le release ufficiali usa GitHub Secrets)
+# RELEASE_STORE_FILE=/path/to/remotestart-release.jks
+# RELEASE_STORE_PASSWORD=REPLACE_ME
+# RELEASE_KEY_ALIAS=remotestart
+# RELEASE_KEY_PASSWORD=REPLACE_ME

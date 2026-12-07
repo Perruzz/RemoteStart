@@ -1,0 +1,64 @@
+name: Release - Publish GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag version to release (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve tag name
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Extract release notes from CHANGELOG.md
+        id: notes
+        run: |
+          python3 - <<'EOF'
+          import os, re
+          version = os.environ["VERSION"]
+          with open("CHANGELOG.md", encoding="utf-8") as fh:
+              content = fh.read()
+          pattern = rf"^## \[{re.escape(version)}\][^\n]*\n(.*?)(?=^## \[|\Z)"
+          m = re.search(pattern, content, flags=re.MULTILINE | re.DOTALL)
+          notes = m.group(1).strip() if m else f"Release v{version}"
+          with open("release_notes.md", "w", encoding="utf-8") as out:
+              out.write(notes + "\n")
+          EOF
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "RemoteStart $TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" --title "RemoteStart $TAG" --notes-file release_notes.md
+          fi

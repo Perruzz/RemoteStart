@@ -1,0 +1,17 @@
+ESP32_GPIO,Signal_Name,Direction,Voltage_Domain,Isolation,Destination,Notes
+GPIO26,MODEM_TX,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E RXD,DO NOT wire externally
+GPIO27,MODEM_RX,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E TXD,DO NOT wire externally
+GPIO4,MODEM_PWRKEY,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E PWRKEY,DO NOT wire externally
+GPIO5,MODEM_RESET,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E RESET,DO NOT wire externally
+GPIO12,BOARD_POWERON,INTERNAL_RESERVED,3.3V,PCB_Internal,Modem Power Rail Enable,Set LOW only during <12.1V cutoff
+GPIO25,MODEM_DTR,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E DTR,Modem sleep control AT+CSCLK=1
+GPIO33,MODEM_RI,INTERNAL_RESERVED,3.3V,PCB_Internal,SIMCom A7670E RI,Used for ESP32 ext0 Wake-on-RI
+GPIO35,ONBOARD_BAT_ADC,INTERNAL_RESERVED,3.3V,PCB_Internal,Onboard 18650 Divider,DO NOT use for car 12V battery
+GPIO36,ADC_CAR_BATT,INPUT,0-3.24V,100k/22k Divider + 100nF + 3.3V Zener,Protected +12V Node,Input-only ADC1_CH0; <12.1V cutoff
+GPIO18,CMD_START,OUTPUT,3.3V->12V,PC817 Optocoupler #1,StarLine Flexible Logic Input 1,500ms pulse active HIGH; optional Reed series GND
+GPIO19,CMD_STOP,OUTPUT,3.3V->12V,PC817 Optocoupler #2,StarLine Flexible Logic Input 2,500ms pulse active HIGH; emergency stop
+GPIO34,STAT_ENGINE_RUN,INPUT,12V->3.3V,PC817 Optocoupler #3 + 10k ext PU,StarLine Flexible Logic Output 1,Input-only GPIO; external 10k pull-up mandatory
+GPIO39,STAT_READY_MODE,INPUT,12V->3.3V,PC817 Optocoupler #4 + 10k ext PU,StarLine Flexible Logic Output 2,Input-only GPIO; external 10k pull-up mandatory
+GPIO32,STAT_SECURITY_ALERT,INPUT,12V->3.3V,PC817 Optocoupler #5 + 10k PU,StarLine Flexible Logic Output 3,Active LOW on door/hood/alarm trigger
+GPIO23,SENS_NEUTRAL_PHYS,INPUT,3.3V,10k PU + 1k/100nF RC Filter,Gear Shifter Neutral Reed/Hall,LOW = lever physically in neutral
+GPIO21,LED_STATUS,OUTPUT,3.3V,330 Ohm Series Resistor,Diagnostic Box LED,Heartbeat and fault blink codes
